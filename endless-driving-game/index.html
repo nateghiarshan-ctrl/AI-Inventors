@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>BMW Endless Highway</title>
+    <link rel="stylesheet" href="style.css">
+    <!-- Load Three.js from CDN as an ES module -->
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+          "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+        }
+      }
+    </script>
+</head>
+<body>
+    <div id="game-container"></div>
+    
+    <!-- UI Layer -->
+    <div id="ui-layer">
+        <!-- Main Menu -->
+        <div id="main-menu" class="screen active">
+            <h1 class="game-title">ENDLESS<br><span class="highlight">HIGHWAY</span></h1>
+            <div class="menu-car-preview"></div>
+            <button id="btn-play" class="primary-btn">PLAY</button>
+            <div class="stats-preview">
+                <div>Best Score: <span id="best-score-display">0</span></div>
+                <div>Coins: <span id="total-coins-display">0</span></div>
+            </div>
+            
+            <div class="color-picker-container">
+                <div class="color-picker-label">Select Car Color</div>
+                <div class="colors">
+                    <div class="color-swatch" style="background: #0066cc;" data-color="0x0066cc"></div>
+                    <div class="color-swatch" style="background: #cc0000;" data-color="0xcc0000"></div>
+                    <div class="color-swatch" style="background: #00cc00;" data-color="0x00cc00"></div>
+                    <div class="color-swatch" style="background: #ffcc00;" data-color="0xffcc00"></div>
+                    <div class="color-swatch" style="background: #111111;" data-color="0x111111"></div>
+                    <div class="color-swatch" style="background: #ffffff;" data-color="0xffffff"></div>
+                </div>
+            </div>
+
+            <div class="instructions">
+                Use <b>A/D</b> or <b>Left/Right Arrows</b> to change lanes.<br>
+                Swipe on mobile.
+            </div>
+        </div>
+
+        <!-- HUD -->
+        <div id="hud" class="screen">
+            <div class="top-hud">
+                <div class="score-container">
+                    <div class="hud-label">SCORE</div>
+                    <div id="score" class="hud-value">0</div>
+                </div>
+                <div class="multiplier-container">
+                    x<span id="multiplier">1</span>
+                </div>
+                <div class="coins-container">
+                    <div class="hud-label">COINS</div>
+                    <div id="coins" class="hud-value">0</div>
+                </div>
+            </div>
+            <div class="speed-container">
+                <div id="speed-value">120</div>
+                <div class="speed-unit">KM/H</div>
+            </div>
+            <div id="powerup-display" class="hidden">
+                <div id="powerup-icon">⭐</div>
+                <div id="powerup-bar-container"><div id="powerup-bar"></div></div>
+            </div>
+            <div id="message-display" class=""></div>
+        </div>
+
+        <!-- Game Over Screen -->
+        <div id="game-over" class="screen">
+            <h1 class="crashed-text">CRASHED!</h1>
+            <div class="results-panel">
+                <div class="result-row"><span>Distance:</span> <span id="final-distance">0 m</span></div>
+                <div class="result-row"><span>Coins:</span> <span id="final-coins">0</span></div>
+                <div class="result-row total-score"><span>Score:</span> <span id="final-score">0</span></div>
+                <div class="result-row best-score"><span>Best:</span> <span id="new-best-score">0</span></div>
+            </div>
+            <button id="btn-retry" class="primary-btn">PLAY AGAIN</button>
+            <button id="btn-menu" class="secondary-btn">MAIN MENU</button>
+        </div>
+    </div>
+
+    <!-- Background Music -->
+    <audio id="bg-music" loop>
+        <source src="https://cdn.pixabay.com/download/audio/2022/03/10/audio_c8c8a73467.mp3?filename=electronic-future-beats-117997.mp3" type="audio/mpeg">
+    </audio>
+
+    <script type="module" src="js/main.js"></script>
+</body>
+</html>
