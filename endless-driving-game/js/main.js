@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { InputManager } from './Input.js';
 import { Player } from './Player.js';
 import { RoadManager } from './Road.js';
@@ -14,6 +15,16 @@ class Game {
         this.distance = 0;
         this.multiplier = 1;
         this.bestScore = localStorage.getItem('endless_best_score') || 0;
+
+        // Cars data
+        this.cars = [
+            { name: "Sedan", cost: 0, speedPct: 50, handlingPct: 40 },
+            { name: "Sports Car", cost: 500, speedPct: 75, handlingPct: 65 },
+            { name: "Supercar", cost: 1500, speedPct: 100, handlingPct: 90 }
+        ];
+        this.unlockedCars = JSON.parse(localStorage.getItem('endless_unlocked_cars') || '[0]');
+        this.selectedCarIndex = parseInt(localStorage.getItem('endless_selected_car') || 0);
+        this.viewedCarIndex = this.selectedCarIndex;
 
         this.ui = {
             mainMenu: document.getElementById('main-menu'),
@@ -32,6 +43,13 @@ class Game {
             newBestScore: document.getElementById('new-best-score'),
             bestScoreDisplay: document.getElementById('best-score-display'),
             totalCoinsDisplay: document.getElementById('total-coins-display'),
+            carName: document.getElementById('car-name'),
+            statSpeed: document.getElementById('stat-speed'),
+            statHandling: document.getElementById('stat-handling'),
+            btnPrevCar: document.getElementById('prev-car'),
+            btnNextCar: document.getElementById('next-car'),
+            btnBuy: document.getElementById('btn-buy'),
+            ownedBadge: document.getElementById('owned-badge'),
             bgMusic: document.getElementById('bg-music')
         };
         
@@ -82,6 +100,13 @@ class Game {
         dirLight.shadow.mapSize.width = 1024;
         dirLight.shadow.mapSize.height = 1024;
         this.scene.add(dirLight);
+        
+        // Setup OrbitControls
+        this.controls = new OrbitControls(this.camera, this.renderer.domElement);
+        this.controls.enableDamping = true;
+        this.controls.dampingFactor = 0.05;
+        this.controls.maxDistance = 50;
+        this.controls.minDistance = 2;
 
         window.addEventListener('resize', () => this.onWindowResize());
     }
@@ -94,6 +119,7 @@ class Game {
         
         // Initial setup for camera menu view
         this.updateCamera(0, true);
+        this.updateShopUI();
     }
 
     bindEvents() {
@@ -116,9 +142,81 @@ class Game {
                 
                 const colorHex = e.target.dataset.color;
                 localStorage.setItem('car_color', colorHex);
-                this.player.setColor(parseInt(colorHex));
+                // Re-create the player's placeholder car to immediately reflect the color 
+                // and the current car type in the menu without having to play first
+                this.player.setCarType(this.viewedCarIndex);
             });
         });
+
+        // Car Shop events
+        this.ui.btnPrevCar.addEventListener('click', () => {
+            this.viewedCarIndex = (this.viewedCarIndex - 1 + this.cars.length) % this.cars.length;
+            this.updateShopUI();
+            this.player.setCarType(this.viewedCarIndex);
+        });
+
+        this.ui.btnNextCar.addEventListener('click', () => {
+            this.viewedCarIndex = (this.viewedCarIndex + 1) % this.cars.length;
+            this.updateShopUI();
+            this.player.setCarType(this.viewedCarIndex);
+        });
+
+        this.ui.btnBuy.addEventListener('click', () => {
+            const car = this.cars[this.viewedCarIndex];
+            const isOwned = this.unlockedCars.includes(this.viewedCarIndex);
+            
+            if (!isOwned) {
+                let totalCoins = parseInt(localStorage.getItem('endless_total_coins') || 0);
+                if (totalCoins >= car.cost) {
+                    totalCoins -= car.cost;
+                    localStorage.setItem('endless_total_coins', totalCoins);
+                    this.ui.totalCoinsDisplay.textContent = totalCoins;
+                    
+                    this.unlockedCars.push(this.viewedCarIndex);
+                    localStorage.setItem('endless_unlocked_cars', JSON.stringify(this.unlockedCars));
+                    
+                    this.selectedCarIndex = this.viewedCarIndex;
+                    localStorage.setItem('endless_selected_car', this.selectedCarIndex);
+                    this.updateShopUI();
+                }
+            } else {
+                // Select car
+                this.selectedCarIndex = this.viewedCarIndex;
+                localStorage.setItem('endless_selected_car', this.selectedCarIndex);
+                this.updateShopUI();
+            }
+        });
+    }
+
+    updateShopUI() {
+        const car = this.cars[this.viewedCarIndex];
+        this.ui.carName.textContent = car.name;
+        
+        // Update stats
+        this.ui.statSpeed.style.width = car.speedPct + '%';
+        this.ui.statHandling.style.width = car.handlingPct + '%';
+        
+        const isOwned = this.unlockedCars.includes(this.viewedCarIndex);
+        const isSelected = this.selectedCarIndex === this.viewedCarIndex;
+        
+        if (isSelected) {
+            this.ui.btnBuy.classList.add('hidden');
+            this.ui.ownedBadge.classList.remove('hidden');
+            this.ui.ownedBadge.textContent = "SELECTED";
+            this.ui.ownedBadge.style.color = "#00cc00"; // Green
+        } else if (isOwned) {
+            this.ui.btnBuy.classList.remove('hidden');
+            this.ui.btnBuy.textContent = "SELECT";
+            this.ui.btnBuy.disabled = false;
+            this.ui.ownedBadge.classList.add('hidden');
+        } else {
+            this.ui.btnBuy.classList.remove('hidden');
+            this.ui.btnBuy.textContent = "BUY - " + car.cost + " COINS";
+            this.ui.ownedBadge.classList.add('hidden');
+            
+            let totalCoins = parseInt(localStorage.getItem('endless_total_coins') || 0);
+            this.ui.btnBuy.disabled = totalCoins < car.cost;
+        }
     }
 
     startGame() {
@@ -128,6 +226,8 @@ class Game {
         this.distance = 0;
         this.multiplier = 1;
         
+        // Ensure player is using the selected car when starting
+        this.player.setCarType(this.selectedCarIndex);
         this.player.reset();
         this.roadManager.reset();
         this.obstacleManager.reset();
@@ -135,6 +235,11 @@ class Game {
         this.ui.mainMenu.classList.remove('active');
         this.ui.gameOver.classList.remove('active');
         this.ui.hud.classList.add('active');
+        
+        // Reset camera position behind car
+        this.camera.position.set(0, 4, -10);
+        this.lastPlayerZ = this.player.group.position.z;
+        this.lastPlayerX = this.player.group.position.x;
         
         if (this.ui.bgMusic) {
             this.ui.bgMusic.currentTime = 0;
@@ -157,12 +262,18 @@ class Game {
             this.ui.bgMusic.pause();
         }
         
+        // When returning to menu, show the selected car
+        this.viewedCarIndex = this.selectedCarIndex;
+        this.player.setCarType(this.selectedCarIndex);
+        this.updateShopUI();
+        
         this.player.reset();
         this.updateCamera(0, true);
     }
 
     gameOver() {
         this.gameState = 'gameover';
+        this.player.crashed = true;
         this.ui.hud.classList.remove('active');
         this.ui.gameOver.classList.add('active');
         
@@ -188,38 +299,43 @@ class Game {
 
     updateCamera(dt, isMenu = false) {
         if (isMenu) {
-            // Menu camera slowly rotating around the car
-            const time = Date.now() * 0.001;
-            this.camera.position.x = Math.sin(time) * 10;
-            this.camera.position.z = Math.cos(time) * 10 + 5;
-            this.camera.position.y = 3;
-            this.camera.lookAt(0, 1, 0);
+            // Menu camera slowly rotating around the car using OrbitControls
+            this.controls.autoRotate = true;
+            this.controls.autoRotateSpeed = 2.0;
+            this.controls.target.set(0, 1, 0);
         } else {
-            // Chase camera
-            const idealOffset = new THREE.Vector3(0, 4, -10); // Behind and above
-            idealOffset.applyQuaternion(this.player.group.quaternion);
-            idealOffset.add(this.player.group.position);
+            this.controls.autoRotate = false;
             
-            // Lerp camera for smoothness
-            this.camera.position.lerp(idealOffset, 5 * dt);
+            // Move camera with player
+            const playerZ = this.player.group.position.z;
+            const playerX = this.player.group.position.x;
             
-            const lookAtTarget = new THREE.Vector3().copy(this.player.group.position).add(new THREE.Vector3(0, 1, 10));
+            const deltaZ = playerZ - (this.lastPlayerZ || 0);
+            const deltaX = playerX - (this.lastPlayerX || 0);
+            
+            this.camera.position.z += deltaZ;
+            this.camera.position.x += deltaX;
+            
+            this.lastPlayerZ = playerZ;
+            this.lastPlayerX = playerX;
+            
+            this.controls.target.copy(this.player.group.position);
             
             // Adding a bit of dynamic shake based on speed
             const speedFactor = this.player.speed / this.player.maxSpeed;
             if(speedFactor > 0.5) {
                 const shake = (Math.random() - 0.5) * 0.1 * speedFactor;
-                lookAtTarget.x += shake;
-                lookAtTarget.y += shake;
+                this.controls.target.x += shake;
+                this.controls.target.y += shake;
             }
 
             // Adjust FOV based on speed for dramatic effect
             const targetFov = 60 + (speedFactor * 30);
             this.camera.fov += (targetFov - this.camera.fov) * 5 * dt;
             this.camera.updateProjectionMatrix();
-
-            this.camera.lookAt(lookAtTarget);
         }
+        
+        this.controls.update();
     }
 
     updateUI() {
@@ -286,6 +402,7 @@ class Game {
             this.updateCamera(dt, true);
         }
 
+        this.player.updateIndicators(Date.now());
         this.renderer.render(this.scene, this.camera);
     }
 }

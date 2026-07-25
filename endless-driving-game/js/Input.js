@@ -7,7 +7,9 @@ export class InputManager {
             down: false,
             space: false,
             l: false,
-            escape: false
+            escape: false,
+            w: false,
+            s: false
         };
         
         this.swipeDir = null;
@@ -23,22 +25,24 @@ export class InputManager {
     }
 
     onKeyDown(e) {
-        if (e.key === 'a' || e.key === 'ArrowLeft') this.keys.left = true;
-        if (e.key === 'd' || e.key === 'ArrowRight') this.keys.right = true;
-        if (e.key === 'w' || e.key === 'ArrowUp') this.keys.up = true;
-        if (e.key === 's' || e.key === 'ArrowDown') this.keys.down = true;
+        const key = e.key.toLowerCase();
+        if (key === 'a' || e.key === 'ArrowLeft') this.keys.left = true;
+        if (key === 'd' || e.key === 'ArrowRight') this.keys.right = true;
+        if (key === 'w' || e.key === 'ArrowUp') this.keys.w = true;
+        if (key === 's' || e.key === 'ArrowDown') this.keys.s = true;
         if (e.key === ' ') this.keys.space = true;
-        if (e.key === 'l' || e.key === 'L') this.keys.l = true;
+        if (key === 'l') this.keys.l = true;
         if (e.key === 'Escape') this.keys.escape = true;
     }
 
     onKeyUp(e) {
-        if (e.key === 'a' || e.key === 'ArrowLeft') this.keys.left = false;
-        if (e.key === 'd' || e.key === 'ArrowRight') this.keys.right = false;
-        if (e.key === 'w' || e.key === 'ArrowUp') this.keys.up = false;
-        if (e.key === 's' || e.key === 'ArrowDown') this.keys.down = false;
+        const key = e.key.toLowerCase();
+        if (key === 'a' || e.key === 'ArrowLeft') this.keys.left = false;
+        if (key === 'd' || e.key === 'ArrowRight') this.keys.right = false;
+        if (key === 'w' || e.key === 'ArrowUp') this.keys.w = false;
+        if (key === 's' || e.key === 'ArrowDown') this.keys.s = false;
         if (e.key === ' ') this.keys.space = false;
-        if (e.key === 'l' || e.key === 'L') this.keys.l = false;
+        if (key === 'l') this.keys.l = false;
         if (e.key === 'Escape') this.keys.escape = false;
     }
 
@@ -103,9 +107,8 @@ export class InputManager {
     }
     
     consumeJump() {
-        if (this.keys.space || this.keys.up) {
+        if (this.keys.space) {
             this.keys.space = false;
-            this.keys.up = false;
             return true;
         }
         if (this.swipeDir === 'up') {
@@ -129,5 +132,13 @@ export class InputManager {
             return true;
         }
         return false;
+    }
+
+    isAccelerating() {
+        return this.keys.w;
+    }
+
+    isBraking() {
+        return this.keys.s;
     }
 }

@@ -30,15 +30,37 @@
                 <div>Coins: <span id="total-coins-display">0</span></div>
             </div>
             
-            <div class="color-picker-container">
-                <div class="color-picker-label">Select Car Color</div>
-                <div class="colors">
-                    <div class="color-swatch" style="background: #0066cc;" data-color="0x0066cc"></div>
-                    <div class="color-swatch" style="background: #cc0000;" data-color="0xcc0000"></div>
-                    <div class="color-swatch" style="background: #00cc00;" data-color="0x00cc00"></div>
-                    <div class="color-swatch" style="background: #ffcc00;" data-color="0xffcc00"></div>
-                    <div class="color-swatch" style="background: #111111;" data-color="0x111111"></div>
-                    <div class="color-swatch" style="background: #ffffff;" data-color="0xffffff"></div>
+            <div class="car-shop-container">
+                <div class="car-selector-header">
+                    <button id="prev-car" class="nav-arrow">&lt;</button>
+                    <div id="car-name" class="car-name">Sedan</div>
+                    <button id="next-car" class="nav-arrow">&gt;</button>
+                </div>
+                
+                <div class="car-stats">
+                    <div class="stat-row">
+                        <span class="stat-label">SPEED</span>
+                        <div class="stat-bar-bg"><div id="stat-speed" class="stat-bar-fill"></div></div>
+                    </div>
+                    <div class="stat-row">
+                        <span class="stat-label">HANDLING</span>
+                        <div class="stat-bar-bg"><div id="stat-handling" class="stat-bar-fill"></div></div>
+                    </div>
+                </div>
+
+                <button id="btn-buy" class="buy-btn hidden">BUY - 500 COINS</button>
+                <div id="owned-badge" class="owned-badge">OWNED</div>
+
+                <div class="color-picker-container">
+                    <div class="color-picker-label">Select Car Color</div>
+                    <div class="colors">
+                        <div class="color-swatch" style="background: #0066cc;" data-color="0x0066cc"></div>
+                        <div class="color-swatch" style="background: #cc0000;" data-color="0xcc0000"></div>
+                        <div class="color-swatch" style="background: #00cc00;" data-color="0x00cc00"></div>
+                        <div class="color-swatch" style="background: #ffcc00;" data-color="0xffcc00"></div>
+                        <div class="color-swatch" style="background: #111111;" data-color="0x111111"></div>
+                        <div class="color-swatch" style="background: #ffffff;" data-color="0xffffff"></div>
+                    </div>
                 </div>
             </div>
 

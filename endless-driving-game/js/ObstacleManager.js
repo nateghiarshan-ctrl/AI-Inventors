@@ -128,7 +128,16 @@ export class ObstacleManager {
             // Remove obstacles that are far behind
             if (obs.mesh.position.z < playerZ - 20) {
                 this.scene.remove(obs.mesh);
-                obs.mesh.geometry.dispose();
+                obs.mesh.traverse((child) => {
+                    if (child.isMesh) {
+                        if (child.geometry) child.geometry.dispose();
+                        // Materials are shared in this game, but let's be safe if we created unique ones.
+                        // Actually, since materials are shared (this.trafficMat, this.rampMat, etc), 
+                        // we should NOT dispose them here unless they are unique, but we will skip material dispose
+                        // to avoid turning other cars black. Disposing geometry is the main leak/error cause.
+                    }
+                });
+                if (obs.mesh.geometry) obs.mesh.geometry.dispose();
                 this.obstacles.splice(i, 1);
             }
         }
@@ -159,7 +168,12 @@ export class ObstacleManager {
     reset() {
         this.obstacles.forEach(obs => {
             this.scene.remove(obs.mesh);
-            obs.mesh.geometry.dispose();
+            obs.mesh.traverse((child) => {
+                if (child.isMesh && child.geometry) {
+                    child.geometry.dispose();
+                }
+            });
+            if (obs.mesh.geometry) obs.mesh.geometry.dispose();
         });
         this.coins.forEach(coin => {
             this.scene.remove(coin.mesh);
