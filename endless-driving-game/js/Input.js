@@ -9,7 +9,8 @@ export class InputManager {
             l: false,
             escape: false,
             w: false,
-            s: false
+            s: false,
+            c: false
         };
         
         this.swipeDir = null;
@@ -33,6 +34,7 @@ export class InputManager {
         if (e.key === ' ') this.keys.space = true;
         if (key === 'l') this.keys.l = true;
         if (e.key === 'Escape') this.keys.escape = true;
+        if (key === 'c') this.keys.c = true;
     }
 
     onKeyUp(e) {
@@ -44,6 +46,7 @@ export class InputManager {
         if (e.key === ' ') this.keys.space = false;
         if (key === 'l') this.keys.l = false;
         if (e.key === 'Escape') this.keys.escape = false;
+        if (key === 'c') this.keys.c = false;
     }
 
     onTouchStart(e) {
@@ -140,5 +143,13 @@ export class InputManager {
 
     isBraking() {
         return this.keys.s;
+    }
+
+    consumeCameraToggle() {
+        if (this.keys.c) {
+            this.keys.c = false;
+            return true;
+        }
+        return false;
     }
 }

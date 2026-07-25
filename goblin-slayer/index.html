@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Goblin Slayer</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <!-- Game Canvas -->
+    <div id="game-container"></div>
+
+    <!-- UI Overlay -->
+    <div id="ui-layer">
+        <!-- Main Menu -->
+        <div id="main-menu" class="screen active">
+            <h1 class="game-title">GOBLIN SLAYER</h1>
+            <div class="menu-buttons">
+                <button id="btn-play">PLAY</button>
+                <button id="btn-how-to-play">HOW TO PLAY</button>
+            </div>
+        </div>
+
+        <!-- How To Play Menu -->
+        <div id="how-to-play-menu" class="screen hidden">
+            <h2>HOW TO PLAY</h2>
+            <ul class="controls-list">
+                <li><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> - Move</li>
+                <li><kbd>Mouse</kbd> - Look</li>
+                <li><kbd>Left Click</kbd> - Sword Attack</li>
+                <li><kbd>Right Click</kbd> - Heavy Attack</li>
+                <li><kbd>Space</kbd> - Jump</li>
+                <li><kbd>Shift</kbd> - Run</li>
+                <li><kbd>Ctrl</kbd> - Dodge</li>
+            </ul>
+            <button id="btn-back-main">BACK</button>
+        </div>
+
+        <!-- HUD (Heads Up Display) -->
+        <div id="hud" class="screen hidden">
+            <div class="hud-top">
+                <div class="health-container">
+                    <div class="health-text">❤️ HEALTH: <span id="health-value">100</span> / <span id="health-max">100</span></div>
+                    <div class="health-bar-bg">
+                        <div id="health-bar-fill"></div>
+                    </div>
+                </div>
+                <div class="coin-container">
+                    🪙 COINS: <span id="coin-value">0</span>
+                </div>
+            </div>
+            <div class="hud-center-top">
+                <div id="boss-health-container" class="hidden">
+                    <div class="boss-name">GOBLIN BOSS</div>
+                    <div class="boss-health-bar-bg">
+                        <div id="boss-health-bar-fill"></div>
+                    </div>
+                </div>
+            </div>
+            <div class="hud-bottom">
+                <div class="wave-container">
+                    ⚔️ WAVE: <span id="wave-value">1</span>
+                </div>
+                <div class="shop-hint">
+                    Press <kbd>B</kbd> or <kbd>Tab</kbd> to open Shop between waves
+                </div>
+            </div>
+            
+            <!-- Mid-screen notifications -->
+            <div id="notification-text" class="hidden">WAVE 1</div>
+        </div>
+
+        <!-- Shop Menu -->
+        <div id="shop-menu" class="screen hidden">
+            <h2>UPGRADE SHOP</h2>
+            <div class="shop-coins">🪙 <span id="shop-coin-value">0</span></div>
+            <div class="shop-items">
+                <div class="shop-item" data-upgrade="damage" data-cost="100">
+                    <div class="item-name">Sword Damage Level <span class="lvl">1</span> &rarr; <span class="next-lvl">2</span></div>
+                    <button class="btn-buy">100 Coins</button>
+                </div>
+                <div class="shop-item" data-upgrade="health" data-cost="150">
+                    <div class="item-name">Player Health +20</div>
+                    <button class="btn-buy">150 Coins</button>
+                </div>
+                <div class="shop-item" data-upgrade="speed" data-cost="200">
+                    <div class="item-name">Movement Speed Upgrade</div>
+                    <button class="btn-buy">200 Coins</button>
+                </div>
+                <div class="shop-item" data-upgrade="attackspeed" data-cost="250">
+                    <div class="item-name">Attack Speed Upgrade</div>
+                    <button class="btn-buy">250 Coins</button>
+                </div>
+                <div class="shop-item" data-upgrade="sword" data-cost="500">
+                    <div class="item-name">Better Sword</div>
+                    <button class="btn-buy">500 Coins</button>
+                </div>
+            </div>
+            <button id="btn-close-shop">CLOSE SHOP</button>
+        </div>
+
+        <!-- Death Screen -->
+        <div id="death-screen" class="screen hidden">
+            <h1 class="death-title">YOU DIED</h1>
+            <p>Waves Survived: <span id="death-wave-value">1</span></p>
+            <button id="btn-restart">RESTART</button>
+        </div>
+    </div>
+
+    <!-- Import map for Three.js so we can use standard import syntax -->
+    <script type="importmap">
+    {
+        "imports": {
+            "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+            "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+        }
+    }
+    </script>
+    <script type="module" src="src/main.js"></script>
+</body>
+</html>

@@ -8,6 +8,7 @@ import { ObstacleManager } from './ObstacleManager.js';
 class Game {
     constructor() {
         this.gameState = 'menu'; // menu, playing, gameover
+        this.cameraMode = 'chase'; // chase, firstperson
         
         // Stats
         this.score = 0;
@@ -18,9 +19,10 @@ class Game {
 
         // Cars data
         this.cars = [
-            { name: "Sedan", cost: 0, speedPct: 50, handlingPct: 40 },
-            { name: "Sports Car", cost: 500, speedPct: 75, handlingPct: 65 },
-            { name: "Supercar", cost: 1500, speedPct: 100, handlingPct: 90 }
+            { name: "Sedan",      cost: 0,    speedPct: 50,  handlingPct: 40 },
+            { name: "Sports Car", cost: 500,  speedPct: 75,  handlingPct: 65 },
+            { name: "Supercar",   cost: 1500, speedPct: 100, handlingPct: 90 },
+            { name: "SUV",        cost: 800,  speedPct: 45,  handlingPct: 30 }
         ];
         this.unlockedCars = JSON.parse(localStorage.getItem('endless_unlocked_cars') || '[0]');
         this.selectedCarIndex = parseInt(localStorage.getItem('endless_selected_car') || 0);
@@ -236,10 +238,16 @@ class Game {
         this.ui.gameOver.classList.remove('active');
         this.ui.hud.classList.add('active');
         
-        // Reset camera position behind car
-        this.camera.position.set(0, 4, -10);
-        this.lastPlayerZ = this.player.group.position.z;
-        this.lastPlayerX = this.player.group.position.x;
+        // Reset camera to chase mode
+        this.cameraMode = 'chase';
+        // Remove any first-person anchor left from a previous run
+        if (this._fpAnchor) {
+            this.player.group.remove(this._fpAnchor);
+            this._fpAnchor = null;
+        }
+        // Place camera behind and above the car to start
+        const startPos = this.player.group.position;
+        this.camera.position.set(startPos.x, startPos.y + 5, startPos.z - 11);
         
         if (this.ui.bgMusic) {
             this.ui.bgMusic.currentTime = 0;
@@ -299,43 +307,87 @@ class Game {
 
     updateCamera(dt, isMenu = false) {
         if (isMenu) {
-            // Menu camera slowly rotating around the car using OrbitControls
+            // Menu: re-enable orbit controls for the rotating showcase view
             this.controls.autoRotate = true;
             this.controls.autoRotateSpeed = 2.0;
             this.controls.target.set(0, 1, 0);
-        } else {
-            this.controls.autoRotate = false;
-            
-            // Move camera with player
-            const playerZ = this.player.group.position.z;
-            const playerX = this.player.group.position.x;
-            
-            const deltaZ = playerZ - (this.lastPlayerZ || 0);
-            const deltaX = playerX - (this.lastPlayerX || 0);
-            
-            this.camera.position.z += deltaZ;
-            this.camera.position.x += deltaX;
-            
-            this.lastPlayerZ = playerZ;
-            this.lastPlayerX = playerX;
-            
-            this.controls.target.copy(this.player.group.position);
-            
-            // Adding a bit of dynamic shake based on speed
-            const speedFactor = this.player.speed / this.player.maxSpeed;
-            if(speedFactor > 0.5) {
-                const shake = (Math.random() - 0.5) * 0.1 * speedFactor;
-                this.controls.target.x += shake;
-                this.controls.target.y += shake;
+            this.controls.enabled = true;
+            this.controls.update();
+
+        } else if (this.cameraMode === 'firstperson') {
+            // ── First-person / cockpit view ──────────────────────────────────
+            // Disable OrbitControls entirely so mouse dragging doesn't steal
+            // input or teleport the camera away.
+            this.controls.enabled = false;
+
+            // Use a camera-anchor that lives inside the car's Group so the
+            // car's own world-matrix (position + yaw tilt) is inherited for free.
+            if (!this._fpAnchor) {
+                this._fpAnchor = new THREE.Object3D();
+                // Driver seat: slightly left of centre, at eye height, near windshield
+                this._fpAnchor.position.set(-0.35, 1.45, 0.8);
+                this.player.group.add(this._fpAnchor);
             }
 
-            // Adjust FOV based on speed for dramatic effect
-            const targetFov = 60 + (speedFactor * 30);
+            // Snap camera to anchor world position
+            this._fpAnchor.getWorldPosition(this.camera.position);
+
+            // Build a "look forward" point well ahead of the car in world space
+            const lookTarget = new THREE.Vector3(0, 1.3, 20);
+            // Convert from anchor-local space → world space
+            this._fpAnchor.localToWorld(lookTarget);
+            this.camera.lookAt(lookTarget);
+
+            this.camera.fov = 80;
+            this.camera.updateProjectionMatrix();
+
+        } else {
+            // ── Chase / third-person view ────────────────────────────────────
+            // Disable orbit during play so mouse drags don't break the game.
+            this.controls.enabled = false;
+
+            const playerPos = this.player.group.position;
+
+            // Smoothly follow the car with a fixed chase offset
+            const chaseOffset = new THREE.Vector3(0, 5, -11);
+            // Apply the car's yaw so the camera swings with lane changes
+            chaseOffset.applyEuler(new THREE.Euler(0, this.player.group.rotation.y, 0));
+            const desiredPos = playerPos.clone().add(chaseOffset);
+
+            // Lerp camera towards desired position for smooth follow
+            this.camera.position.lerp(desiredPos, Math.min(1, 8 * dt));
+
+            // Look at a point slightly above the car
+            const lookAt = playerPos.clone();
+            lookAt.y += 1;
+            this.camera.lookAt(lookAt);
+
+            // Speed-based FOV expansion
+            const speedFactor = this.player.speed / this.player.maxSpeed;
+            const targetFov = 60 + speedFactor * 30;
             this.camera.fov += (targetFov - this.camera.fov) * 5 * dt;
             this.camera.updateProjectionMatrix();
         }
-        
-        this.controls.update();
+    }
+
+    showCameraHint(mode) {
+        let hint = document.getElementById('camera-hint');
+        if (!hint) {
+            hint = document.createElement('div');
+            hint.id = 'camera-hint';
+            hint.style.cssText = `
+                position: fixed; bottom: 80px; left: 50%; transform: translateX(-50%);
+                background: rgba(0,0,0,0.7); color: white; padding: 8px 20px;
+                border-radius: 20px; font-family: Inter, sans-serif; font-size: 0.9rem;
+                font-weight: 700; letter-spacing: 1px; pointer-events: none;
+                transition: opacity 0.5s; z-index: 999;
+            `;
+            document.body.appendChild(hint);
+        }
+        hint.textContent = mode === 'firstperson' ? '🚗 COCKPIT VIEW' : '📷 CHASE CAM';
+        hint.style.opacity = '1';
+        clearTimeout(this._hintTimer);
+        this._hintTimer = setTimeout(() => { hint.style.opacity = '0'; }, 2000);
     }
 
     updateUI() {
@@ -365,6 +417,13 @@ class Game {
             }
             
             this.player.update(dt, this.input);
+            
+            // Toggle camera mode
+            if (this.input.consumeCameraToggle()) {
+                this.cameraMode = (this.cameraMode === 'chase') ? 'firstperson' : 'chase';
+                // Show a HUD hint
+                this.showCameraHint(this.cameraMode);
+            }
             
             const playerZ = this.player.group.position.z;
             

@@ -108,11 +108,25 @@ export class Player {
             cabinZ = -0.5;
             spoilerGeo = new RoundedBoxGeometry(2.2, 0.08, 0.6, 2, 0.04);
             grilleW = 0.45; grilleH = 0.15; grilleGap = 0.15;
+        } else if (typeId === 3) {
+            // SUV (Range Rover / BMW X5 style)
+            this.maxSpeed = 130;
+            this.handlingSpeed = 7;
+            bodyW = 2.4; bodyH = 1.2; bodyD = 4.8;
+            cabinD = 2.8;
+            bodyGeo = new RoundedBoxGeometry(bodyW, bodyH, bodyD, 4, 0.18);
+            cabinGeo = new RoundedBoxGeometry(2.1, 0.95, cabinD, 4, 0.2);
+            cabinY = 2.0;
+            cabinZ = -0.1;
+            grilleW = 0.5; grilleH = 0.3; grilleGap = 0.1;
         }
+
+        // SUV gets taller ride height
+        const rideHeight = (typeId === 3) ? 0.55 : 0.3;
 
         // Body
         const body = new THREE.Mesh(bodyGeo, this.bodyMat);
-        body.position.y = bodyH / 2 + 0.3;
+        body.position.y = bodyH / 2 + rideHeight;
         body.castShadow = true;
         this.group.add(body);
         this.carMeshes.push(body);
@@ -126,7 +140,7 @@ export class Player {
             opacity: 0.7
         });
         const cabin = new THREE.Mesh(cabinGeo, windowMat);
-        cabin.position.y = cabinY;
+        cabin.position.y = (typeId === 3) ? cabinY + 0.25 : cabinY;
         cabin.position.z = cabinZ;
         cabin.castShadow = true;
         this.group.add(cabin);
@@ -214,35 +228,109 @@ export class Player {
             this.carMeshes.push(strutR);
         }
         
-        // Wheels
-        const wheelGeo = new THREE.CylinderGeometry(0.4, 0.4, 0.3, 24);
-        wheelGeo.rotateZ(Math.PI / 2);
-        const wheelMat = new THREE.MeshStandardMaterial({ color: 0x222222, roughness: 0.9 });
-        
+        // Wheels — SUV gets larger wheels and higher mounting
+        const wheelRadius = (typeId === 3) ? 0.52 : 0.4;
+        const wheelWidth  = (typeId === 3) ? 0.38 : 0.3;
+        const wheelY      = (typeId === 3) ? wheelRadius : 0.4;
+
+        // ── Shared materials ────────────────────────────────────────────────
+        const tyreMat = new THREE.MeshStandardMaterial({ color: 0x111111, roughness: 0.95, metalness: 0.0 });
+        const rimFaceMat  = new THREE.MeshStandardMaterial({ color: 0xd0d4d8, metalness: 0.95, roughness: 0.08 });
+        const rimLipMat   = new THREE.MeshStandardMaterial({ color: 0xe8eaec, metalness: 1.0,  roughness: 0.05 });
+        const brakeMat    = new THREE.MeshStandardMaterial({ color: 0x1c1c1c, roughness: 0.7,  metalness: 0.2 });
+        const hubMat      = new THREE.MeshStandardMaterial({ color: 0xaaaaaa, metalness: 0.9,  roughness: 0.15 });
+
+        // ── Dimensions ──────────────────────────────────────────────────────
         const hw = bodyW / 2;
         const hl = bodyD / 2 - 0.8;
-        
+        const rimR     = wheelRadius * 0.72;   // outer rim radius
+        const spokeR   = wheelRadius * 0.62;   // spoke reaches to here
+        const hubR     = wheelRadius * 0.14;   // centre hub cap
+        const lipW     = wheelWidth * 0.10;    // outer chrome lip width
+        const faceOffX = wheelWidth * 0.5 - lipW * 0.5; // face sits just inside outer edge
+
         this.wheels = [];
+        // Fitment fix: shift pivot inward by half wheel-width so outer tyre face
+        // is exactly flush with the body edge (hw from centre).
+        const fitX = hw - wheelWidth * 0.5;
         const wheelPositions = [
-            [-hw, 0.4, hl],
-            [hw, 0.4, hl],
-            [-hw, 0.4, -hl],
-            [hw, 0.4, -hl]
+            [-fitX, wheelY,  hl],
+            [ fitX, wheelY,  hl],
+            [-fitX, wheelY, -hl],
+            [ fitX, wheelY, -hl]
         ];
 
-        wheelPositions.forEach(pos => {
-            const wheel = new THREE.Mesh(wheelGeo, wheelMat);
-            wheel.position.set(...pos);
-            wheel.castShadow = true;
-            this.group.add(wheel);
-            this.wheels.push(wheel);
-            this.carMeshes.push(wheel);
-            
-            // BMW Rim (simple silver circle)
-            const rimGeo = new THREE.CylinderGeometry(0.25, 0.25, 0.32, 16);
-            rimGeo.rotateZ(Math.PI / 2);
-            const rim = new THREE.Mesh(rimGeo, chromeMat);
-            wheel.add(rim);
+        wheelPositions.forEach((pos, i) => {
+            const side = (i % 2 === 0) ? -1 : 1; // left wheels: -1, right: +1
+
+            // ── Pivot group (spins for rolling) ─────────────────────────────
+            const wheelPivot = new THREE.Group();
+            wheelPivot.position.set(...pos);
+            this.group.add(wheelPivot);
+            this.wheels.push(wheelPivot);
+            this.carMeshes.push(wheelPivot);
+
+            // ── 1. Rubber tyre ───────────────────────────────────────────────
+            const tyreGeo = new THREE.CylinderGeometry(wheelRadius, wheelRadius, wheelWidth, 32);
+            tyreGeo.rotateZ(Math.PI / 2);
+            const tyre = new THREE.Mesh(tyreGeo, tyreMat);
+            tyre.castShadow = true;
+            wheelPivot.add(tyre);
+
+            // ── 2. Outer chrome lip ring ─────────────────────────────────────
+            const lipGeo = new THREE.CylinderGeometry(wheelRadius * 0.97, wheelRadius * 0.97, lipW, 32);
+            lipGeo.rotateZ(Math.PI / 2);
+            const lip = new THREE.Mesh(lipGeo, rimLipMat);
+            lip.position.x = side * faceOffX; // sits at the outermost face
+            wheelPivot.add(lip);
+
+            // ── 3. Recessed brake disc (dark inner barrel) ───────────────────
+            const discR   = rimR * 0.95;
+            const discDepth = wheelWidth * 0.55;
+            const discGeo = new THREE.CylinderGeometry(discR, discR, discDepth, 28);
+            discGeo.rotateZ(Math.PI / 2);
+            const disc = new THREE.Mesh(discGeo, brakeMat);
+            disc.position.x = side * (faceOffX - discDepth * 0.1); // slightly recessed
+            wheelPivot.add(disc);
+
+            // ── 4. Five tapered spokes ───────────────────────────────────────
+            const numSpokes = 5;
+            for (let s = 0; s < numSpokes; s++) {
+                const angle = (s / numSpokes) * Math.PI * 2;
+
+                // Each spoke is a trapezoid shape: wider near hub, narrower near rim
+                const spokeLen = spokeR - hubR;
+                const spokeGeo = new THREE.BoxGeometry(
+                    wheelWidth * 0.28,   // thickness along axle (depth into wheel face)
+                    spokeLen,            // length (radially outward)
+                    wheelWidth * 0.18    // width (tangential) — narrow for sporty look
+                );
+                // Taper: scale Z at the tip narrower — achieved by rotating a wider box
+                const spoke = new THREE.Mesh(spokeGeo, rimFaceMat);
+                // Offset so spoke runs from hubR outward to spokeR
+                spoke.position.y = hubR + spokeLen * 0.5;
+                spoke.position.x = side * faceOffX;
+
+                // Wrapper so we can rotate around the axle (X axis at pivot origin)
+                const spokeWrapper = new THREE.Group();
+                spokeWrapper.rotation.x = angle;
+                spokeWrapper.add(spoke);
+                wheelPivot.add(spokeWrapper);
+            }
+
+            // ── 5. Centre hub cap ────────────────────────────────────────────
+            const hubGeo = new THREE.CylinderGeometry(hubR, hubR, wheelWidth * 0.35, 16);
+            hubGeo.rotateZ(Math.PI / 2);
+            const hub = new THREE.Mesh(hubGeo, hubMat);
+            hub.position.x = side * faceOffX;
+            wheelPivot.add(hub);
+
+            // ── 6. Hub centre dot (BMW-style roundel placeholder) ────────────
+            const dotGeo = new THREE.CylinderGeometry(hubR * 0.45, hubR * 0.45, wheelWidth * 0.38, 12);
+            dotGeo.rotateZ(Math.PI / 2);
+            const dot = new THREE.Mesh(dotGeo, rimLipMat);
+            dot.position.x = side * faceOffX;
+            wheelPivot.add(dot);
         });
 
         // Headlights (Sleek LED look)
@@ -406,8 +494,9 @@ export class Player {
         
         this.group.position.z += this.speed * dt;
         
-        // Rotate wheels based on speed
-        const wheelRotSpeed = (this.speed / 0.4) * dt; // rough estimation
+        // Rotate wheel pivot groups based on speed
+        // The pivot groups are plain Groups (no geometry rotation), so rotation.x spins around the axle
+        const wheelRotSpeed = (this.speed / (this.carType === 3 ? 0.52 : 0.4)) * dt;
         this.wheels.forEach(wheel => {
             wheel.rotation.x -= wheelRotSpeed;
         });
