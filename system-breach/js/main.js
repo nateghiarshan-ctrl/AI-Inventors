@@ -495,7 +495,7 @@ function animate() {
         direction.x = Number(moveState.right) - Number(moveState.left);
         direction.normalize();
 
-        const speed = 20.0;
+        const speed = 40.0;
         if (moveState.forward || moveState.backward) velocity.z -= direction.z * speed * delta;
         if (moveState.left || moveState.right) velocity.x -= direction.x * speed * delta;
 
